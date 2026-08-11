@@ -1,0 +1,51 @@
+#!/bin/sh
+
+# Self-contained launcher for the public verify-safe-hashes skill.
+set -eu
+
+SCRIPT_DIRECTORY=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+RUNTIME_DIRECTORY=$(CDPATH= cd -- "$SCRIPT_DIRECTORY/../runtime" && pwd -P)
+PACKAGE_VERSION="1.0.0"
+UPSTREAM_COMMIT="31b664c97f343d12b0a773fe3773d921555f380f"
+
+case "${1:-}" in
+    --version)
+        printf '%s\n' "ZeroDrift Safe Signing Skill ${PACKAGE_VERSION}"
+        printf '%s\n' "safe-tx-hashes-util base ${UPSTREAM_COMMIT}"
+        exit 0
+        ;;
+    verify-intent)
+        shift
+        if ! PYTHON_BIN=$(command -v python3); then
+            printf '%s\n' "Error: python3 is required for verify-intent." >&2
+            exit 127
+        fi
+        exec "$PYTHON_BIN" "$RUNTIME_DIRECTORY/verify_intent.py" "$@"
+        ;;
+    watch-intent)
+        shift
+        if ! PYTHON_BIN=$(command -v python3); then
+            printf '%s\n' "Error: python3 is required for watch-intent." >&2
+            exit 127
+        fi
+        exec "$PYTHON_BIN" "$RUNTIME_DIRECTORY/watch_intent.py" "$@"
+        ;;
+esac
+
+BASH_BIN=""
+for CANDIDATE in /opt/homebrew/bin/bash /usr/local/bin/bash "$(command -v bash 2>/dev/null || true)"; do
+    if [ -n "$CANDIDATE" ] && [ -x "$CANDIDATE" ]; then
+        BASH_MAJOR=$($CANDIDATE -c 'printf "%s" "${BASH_VERSINFO[0]:-0}"' 2>/dev/null || printf '0')
+        if [ "$BASH_MAJOR" -ge 4 ] 2>/dev/null; then
+            BASH_BIN="$CANDIDATE"
+            break
+        fi
+    fi
+done
+
+if [ -z "$BASH_BIN" ]; then
+    printf '%s\n' "Error: Bash 4 or later is required for hash calculation." >&2
+    exit 127
+fi
+
+exec "$BASH_BIN" "$RUNTIME_DIRECTORY/safe_hashes.sh" "$@"

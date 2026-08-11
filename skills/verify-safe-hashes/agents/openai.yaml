@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Safe Hashes"
+  short_description: "Compare Safe intent and wallet signing data"
+  default_prompt: "Use $verify-safe-hashes to compare the independently approved Safe intent with the wallet EIP-712 payload. Report evidence for human review and never authorize signing."
